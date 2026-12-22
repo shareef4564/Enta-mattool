@@ -1,0 +1,13 @@
+{
+  "name": "phone-book-directory",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "GOOGLE_SHEET_ID": "1qxfMKrfO9yv_NU2u4s4fmlikcSPlVJ7EXZxC0FfH_Hw"
+  }
+}
