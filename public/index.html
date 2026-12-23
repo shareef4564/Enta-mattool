@@ -99,7 +99,7 @@ $("#q").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase()
 function detail(c){
 const parent=CATS.find(x=>x.direct&&x.id===c.list)?c.category:c.list;
 app.innerHTML=`${back(parent,L[c.list][0])}<div class="prof"><div class="pav" aria-hidden="true">${c.name[0]}</div><h1 style="font-size:16px;line-height:24px;font-weight:400;color:var(--b300)">${c.name}</h1><p class="xs" style="font-weight:500;color:var(--b400)">${L[c.list][0]}</p></div>
-<div class="card"><div class="dr"><span>Phone</span><b style="color:var(--info)">${c.phone || "Unavailable"}</b></div><div class="dr"><span>Zone</span><b>${c.zone}</b></div><div class="dr"><span>Street no</span><b>${c.street}</b></div><div class="dr"><span>Address</span><b>${c.address}</b></div><div class="dr"><span>Hours</span><b>${c.hours}</b></div><div class="dr"><span>Working days</span><b>${c.days}</b></div></div>
+<div class="card"><div class="dr"><span>Phone</span><b style="color:var(--info)">${c.phone || "Unavailable"}</b></div><div class="dr"><span>Zone</span><b>${c.zone}</b></div><div class="dr"><span>Street no</span><b>${c.street}</b></div><div class="dr"><span>Location</span><b>${c.address}</b></div><div class="dr"><span>Hours</span><b>${c.hours}</b></div><div class="dr"><span>Working days</span><b>${c.days}</b></div></div>
 ${c.phone ? `<a class="btn" href="tel:${c.phone}">Call Now</a>` : ""}
 ${c.whatsapp ? `<a class="btn2" href="https://wa.me/${c.whatsapp.slice(1)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
 <a class="link" href="#report-${c.id}" style="align-self:center;display:inline-flex;align-items:center">Report wrong number</a>`;}
