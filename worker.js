@@ -132,12 +132,60 @@ async function suggestContact(request, env, url) {
   }
 }
 
+
+const REPORT_REASONS = new Set([
+  "Number not working", "Wrong person or service", "Business closed", "Something else"
+]);
+
+async function reportContact(request, env, url) {
+  if (request.method !== "POST") return json({error: "Method not allowed"}, 405);
+  if (request.headers.get("Origin") !== url.origin ||
+      !request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json"))
+    return json({error: "Invalid request"}, 403);
+  if (!env.REPORTS_SHEET_ID || !env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY)
+    return json({error: "Reports are temporarily unavailable."}, 503);
+  let body;
+  try { body = await smallJson(request); } catch { return json({error: "Invalid request"}, 400); }
+  if (!body || typeof body !== "object") return json({error: "Invalid request"}, 400);
+  const clean = (v, n) => typeof v === "string" ? v.trim().replace(/[\x00-\x1f\x7f]/g, " ").slice(0, n) : "";
+  const id = clean(body.contactId, 120), reason = clean(body.reason, 80);
+  const note = clean(body.note, 500), token = clean(body.turnstileToken, 2048);
+  if (!validId(id) || !REPORT_REASONS.has(reason) || !token)
+    return json({error: "Check the report details and verification."}, 400);
+  try {
+    const check = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST", body: new URLSearchParams({secret: env.TURNSTILE_SECRET_KEY, response: token})
+    });
+    const verified = await check.json();
+    if (!check.ok || !verified.success || verified.hostname !== url.hostname || verified.action !== "report")
+      return json({error: "Please complete the verification again."}, 400);
+    const data = await directory(env);
+    const contact = data.contacts.find(c => c.id === id);
+    if (!contact) return json({error: "This contact is no longer available."}, 404);
+    const access = await accessToken(env, WRITE_SCOPE);
+    const range = encodeURIComponent("'Wrong Number Reports'!A:H");
+    const endpoint = "https://sheets.googleapis.com/v4/spreadsheets/" +
+      encodeURIComponent(env.REPORTS_SHEET_ID) + "/values/" + range +
+      ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS";
+    const result = await fetch(endpoint, {
+      method: "POST", headers: {Authorization: "Bearer " + access, "Content-Type": "application/json"},
+      body: JSON.stringify({values: [[new Date().toISOString(), crypto.randomUUID(), contact.id,
+        contact.name, contact.phone, reason, note, "Pending"]]})
+    });
+    if (!result.ok) throw new Error("Sheet write failed");
+    return json({ok: true}, 201);
+  } catch {
+    return json({error: "Could not save your report. Please try again."}, 503);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/config" && request.method === "GET")
       return env.TURNSTILE_SITE_KEY ? json({turnstileSiteKey: env.TURNSTILE_SITE_KEY}) :
         json({error: "Suggestions are temporarily unavailable"}, 503);
+    if (url.pathname === "/api/reports") return reportContact(request, env, url);
     if (url.pathname === "/api/suggestions") return suggestContact(request, env, url);
     if (url.pathname === "/api/contacts") {
       if (request.method !== "GET") return new Response("Method not allowed", {status: 405});
