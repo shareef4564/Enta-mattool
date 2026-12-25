@@ -50,6 +50,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var
 .tick{width:96px;height:96px;border-radius:48px;background:#eaf2ed;color:#1c5735;display:flex;align-items:center;justify-content:center;font-size:40px}
 select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .empty{padding:24px 0;text-align:center}
+.logo-avatar{position:relative;overflow:hidden;flex-shrink:0}
+.logo-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:white}
 </style>
 </head>
 <body>
@@ -72,7 +74,7 @@ async function loadDirectory() {
     return {id:c.id, n:escapeHTML(c.name), subs, direct:!subs.length};
   });
   ALL = data.contacts.map(c => ({
-    ...c, list:c.subcategory || c.category,
+    ...c, initial:escapeHTML(Array.from(String(c.name).trim())[0] || "?"), list:c.subcategory || c.category,
     name:escapeHTML(c.name), zone:escapeHTML(c.zone), street:escapeHTML(c.street),
     hours:escapeHTML(c.hours), days:escapeHTML(c.days), address:escapeHTML(c.address)
   })).filter(c => L[c.list]);
@@ -80,7 +82,16 @@ async function loadDirectory() {
 const $=s=>document.querySelector(s);const app=$("#app");
 const logo=()=>`<div class="logo" aria-label="Logo">${LOGO_SRC?`<img src="${LOGO_SRC}" alt="Mattool logo">`:"Logo"}</div>`;
 const tile=(href,icon,label)=>`<a class="card cat" href="#${href}"><img src="${ICONS[icon] || (icon === "fish-and-meat" ? ICONS["meat-and-fish"] : ICONS.supermarket)}" alt="">${label}</a>`;
-const rows=a=>a.length?`<div class="list">${a.map(c=>`<a class="card row" href="#contact-${c.id}"><span class="who"><span class="av" aria-hidden="true">${c.name[0]}</span><span><p class="nm">${c.name}</p><p class="xs">Mattool ${c.zone}${c.q?" · "+L[c.list][0]:""}</p></span></span><span class="chev" aria-hidden="true">&rsaquo;</span></a>`).join("")}</div>`:`<p class="sm empty">No contacts found.</p>`;
+// A letter remains behind the image if the logo is missing or fails to load.
+function avatar(c, large = false) {
+  const image = c.image_url && /^\/logos\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(?:png|jpe?g|webp|gif|avif)$/i.test(c.image_url)
+    ? `<img src="${escapeHTML(c.image_url)}" alt="" decoding="async">` : "";
+  return `<span class="${large ? "pav" : "av"} logo-avatar" aria-hidden="true">${c.initial || "?"}${image}</span>`;
+}
+document.addEventListener("error", event => {
+  if (event.target instanceof HTMLImageElement && event.target.closest(".logo-avatar")) event.target.remove();
+}, true);
+const rows=a=>a.length?`<div class="list">${a.map(c=>`<a class="card row" href="#contact-${c.id}"><span class="who">${avatar(c)}<span><p class="nm">${c.name}</p><p class="xs">Mattool ${c.zone}${c.q?" · "+L[c.list][0]:""}</p></span></span><span class="chev" aria-hidden="true">&rsaquo;</span></a>`).join("")}</div>`:`<p class="sm empty">No contacts found.</p>`;
 const back=(h,t)=>`<a class="nav" href="#${h}"><span aria-hidden="true">&lsaquo;</span>${t}</a>`;
 function login(){
 app.innerHTML=`<div class="login"><img class="biglogo" src="${LOGO_SRC}" alt="Mattool logo"><h1 class="ttl">Mattool Directory</h1><p class="sm" style="max-width:260px">Find local numbers, easily.</p><div style="height:48px"></div><a class="btn" href="#home">Continue with Google</a><a class="btn2" href="#home">Skip, browse without login</a><p class="xs">By continuing you accept the Privacy Policy</p></div>`;}
@@ -100,7 +111,7 @@ app.innerHTML=`${back(parent,pname)}<h1 class="ttl">${L[id][0]}</h1><input id="q
 $("#q").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();$("#res").innerHTML=rows(ALL.filter(c=>c.list===id&&c.name.toLowerCase().includes(q)))});}
 function detail(c){
 const parent=CATS.find(x=>x.direct&&x.id===c.list)?c.category:c.list;
-app.innerHTML=`${back(parent,L[c.list][0])}<div class="prof"><div class="pav" aria-hidden="true">${c.name[0]}</div><h1 style="font-size:16px;line-height:24px;font-weight:400;color:var(--b300)">${c.name}</h1><p class="xs" style="font-weight:500;color:var(--b400)">${L[c.list][0]}</p></div>
+app.innerHTML=`${back(parent,L[c.list][0])}<div class="prof">${avatar(c, true)}<h1 style="font-size:16px;line-height:24px;font-weight:400;color:var(--b300)">${c.name}</h1><p class="xs" style="font-weight:500;color:var(--b400)">${L[c.list][0]}</p></div>
 <div class="card"><div class="dr"><span>Phone</span><b style="color:var(--info)">${c.phone || "Unavailable"}</b></div><div class="dr"><span>Zone</span><b>${c.zone}</b></div><div class="dr"><span>Street no</span><b>${c.street}</b></div><div class="dr"><span>Location</span><b>${c.address}</b></div><div class="dr"><span>Hours</span><b>${c.hours}</b></div><div class="dr"><span>Working days</span><b>${c.days}</b></div></div>
 ${c.phone ? `<a class="btn" href="tel:${c.phone}">Call Now</a>` : ""}
 ${c.whatsapp ? `<a class="btn2" href="https://wa.me/${c.whatsapp.slice(1)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
