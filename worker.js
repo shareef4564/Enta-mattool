@@ -38,6 +38,8 @@ function records(range) {
 }
 const validId = s => typeof s === "string" && /^[a-zA-Z0-9_-]+$/.test(s);
 const order = (a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+// Serve only logo files stored in the app's public/logos folder.
+const logoPath = s => typeof s === "string" && /^\/logos\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(?:png|jpe?g|webp|gif|avif)$/i.test(s) ? s : "";
 const phone = s => /^\+\d{7,15}$/.test(s) ? s : "";
 
 async function directory(env) {
@@ -57,7 +59,7 @@ async function directory(env) {
     .map(c => ({
       id: c.id, category: c.category,
       subcategory: subcategories.some(s => s.id === c.subcategory && s.category === c.category) ? c.subcategory : "",
-      name: c.name, phone: phone(c.phone_number), whatsapp: phone(c.whatsapp),
+      name: c.name, image_url: logoPath(c.image_url), phone: phone(c.phone_number), whatsapp: phone(c.whatsapp),
       street: c.street_number, zone: c.zone, address: c.address, hours: c.hours, days: c.working_days
     }));
   return {categories, subcategories, contacts};
